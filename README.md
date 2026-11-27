@@ -18,7 +18,7 @@ curl -fsSL https://download.yonder.so/install.sh | bash
 Then add the plugin:
 
 ```sh
-omarchy plugin add https://github.com/vladartym/omarchy-yonder --enable
+omarchy plugin add https://github.com/heyyonder/omarchy-yonder --enable
 ```
 
 ## Remove
