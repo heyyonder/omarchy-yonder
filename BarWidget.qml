@@ -3,7 +3,8 @@
 // during a call. Left click starts or ends the call, right click opens Yonder, middle click pairs a phone.
 //
 // The widget runs only the `yonder` command of the Yonder installer, by its absolute path and with argv, never
-// through a shell.
+// through a shell. The one exception: when Yonder is not installed, a left click opens a terminal that shows the
+// installer command of yonder.so and runs it only after the user presses Enter.
 
 import QtQuick
 import Quickshell
@@ -23,6 +24,10 @@ Item {
   property string label: icon
   property string tip: "Yonder"
   property bool live: false
+  property bool missing: false
+  property bool answered: true
+
+  readonly property string installer: "curl -fsSL https://download.yonder.so/install.sh | bash"
 
   // The JSON comes from the local bridge. The bounds keep one bad line out of the bar all the same.
   function plain(value, max) {
@@ -30,16 +35,19 @@ Item {
   }
 
   function apply(output) {
+    root.answered = true
     if (output.length > 4096) return
     try {
       const data = JSON.parse(output)
       root.label = plain(data.text, 40) || root.icon
       root.tip = plain(data.tooltip, 300) || "Yonder"
       root.live = data.class === "active"
+      root.missing = false
     } catch (e) {
       root.label = root.icon + " !"
-      root.tip = "Yonder is not installed. Get it at yonder.so."
+      root.tip = "Yonder is not installed. Click to install it."
       root.live = false
+      root.missing = true
     }
   }
 
@@ -65,7 +73,13 @@ Item {
     running: true
     repeat: true
     triggeredOnStart: true
-    onTriggered: if (!status.running) status.running = true
+    // A missing `yonder` command never starts, so it gives no output at all: the next tick shows the install state.
+    onTriggered: {
+      if (status.running) return
+      if (!root.answered) root.apply("")
+      root.answered = false
+      status.running = true
+    }
   }
 
   Text {
@@ -95,6 +109,9 @@ Item {
     if (bar) bar.hideTooltip(root)
     if (button === Qt.RightButton) run(["open"])
     else if (button === Qt.MiddleButton) Quickshell.execDetached(["/usr/bin/xdg-terminal-exec", yonder, "pair", "--hold"])
+    else if (missing) Quickshell.execDetached(["/usr/bin/xdg-terminal-exec", "bash", "-c",
+      "echo 'Install Yonder (yonder.so) with:'; echo; echo '  " + installer + "'; echo; " +
+      "read -rp 'Press Enter to install, or close this window. ' && " + installer + "; read -rp 'Press Enter to close. '"])
     else run(["call"])
   }
 
