@@ -1,7 +1,7 @@
 // Yonder in the Omarchy bar. Every 3 seconds `yonder status` gives Waybar-style JSON from the Yonder bridge: the
 // icon and the agents that run (3), wait on the user (?1) or have new results (✓2). The class "active" lights it
-// during a call. Left click shows or hides the Yonder panel (the window of the Yonder app), right click starts or ends
-// the call, middle click pairs a phone.
+// during a call. Left click shows or hides the Yonder panel (the window of the Yonder app), and middle click pairs a
+// phone. A call starts only on the phone, so no click starts one.
 //
 // The widget runs only the `yonder` command of the Yonder installer, by its absolute path and with argv, never
 // through a shell. The one exception: when Yonder is not installed, a left click opens a terminal that shows the
@@ -97,8 +97,8 @@ Item {
   readonly property bool tooltipHovered: pointer.containsMouse
   onTooltipHoveredChanged: if (bar) tooltipHovered ? bar.showTooltip(root, tip) : bar.hideTooltip(root)
 
-  // The bar takes the left click on a module and calls this, as for its own buttons. The right and the middle click
-  // come through the MouseArea. The registration gives the hand pointer of the bar.
+  // The bar takes the left click on a module and calls this, as for its own buttons. The middle click comes through
+  // the MouseArea. The registration gives the hand pointer of the bar.
   property var registeredBar: null
   onBarChanged: {
     if (registeredBar) registeredBar.unregisterClickTarget(root)
@@ -108,8 +108,7 @@ Item {
   Component.onDestruction: if (registeredBar) registeredBar.unregisterClickTarget(root)
   function triggerPress(button) {
     if (bar) bar.hideTooltip(root)
-    if (button === Qt.RightButton) run(["call"])
-    else if (button === Qt.MiddleButton) Quickshell.execDetached(["/usr/bin/xdg-terminal-exec", yonder, "pair", "--hold"])
+    if (button === Qt.MiddleButton) Quickshell.execDetached(["/usr/bin/xdg-terminal-exec", yonder, "pair", "--hold"])
     else if (missing) Quickshell.execDetached(["/usr/bin/xdg-terminal-exec", "bash", "-c",
       "echo 'Install Yonder (yonder.so) with:'; echo; echo '  " + installer + "'; echo; " +
       "read -rp 'Press Enter to install, or close this window. ' && " + installer + "; read -rp 'Press Enter to close. '"])
@@ -121,7 +120,7 @@ Item {
     anchors.fill: parent
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
-    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+    acceptedButtons: Qt.LeftButton | Qt.MiddleButton
     onClicked: function (mouse) { root.triggerPress(mouse.button) }
   }
 }
