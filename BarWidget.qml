@@ -3,9 +3,9 @@
 // during a call. Left click shows or hides the Yonder panel (the window of the Yonder app), and middle click pairs a
 // phone. A call starts only on the phone, so no click starts one.
 //
-// The widget runs only the `yonder` command of the Yonder installer, by its absolute path and with argv, never
-// through a shell. The one exception: when Yonder is not installed, a left click opens a terminal that shows the
-// installer command of yonder.so and runs it only after the user presses Enter.
+// The widget runs the `yonder` command of the Yonder app by its absolute path and with argv, never through a shell.
+// When Yonder is not installed, a left click opens the download page of yonder.so with xdg-open. The widget never
+// downloads or runs an installer.
 
 import QtQuick
 import Quickshell
@@ -28,7 +28,7 @@ Item {
   property bool missing: false
   property bool answered: true
 
-  readonly property string installer: "curl -fsSL https://download.yonder.so/install.sh | bash"
+  readonly property string setupPage: "https://yonder.so/download/#linux"
 
   // The JSON comes from the local bridge. The bounds keep one bad line out of the bar all the same.
   function plain(value, max) {
@@ -46,7 +46,7 @@ Item {
       root.missing = false
     } catch (e) {
       root.label = root.icon + " !"
-      root.tip = "Yonder is not installed. Click to install it."
+      root.tip = "Yonder is not installed. Click to open its download page."
       root.live = false
       root.missing = true
     }
@@ -109,9 +109,7 @@ Item {
   function triggerPress(button) {
     if (bar) bar.hideTooltip(root)
     if (button === Qt.MiddleButton) Quickshell.execDetached(["/usr/bin/xdg-terminal-exec", yonder, "pair", "--hold"])
-    else if (missing) Quickshell.execDetached(["/usr/bin/xdg-terminal-exec", "bash", "-c",
-      "echo 'Install Yonder (yonder.so) with:'; echo; echo '  " + installer + "'; echo; " +
-      "read -rp 'Press Enter to install, or close this window. ' && " + installer + "; read -rp 'Press Enter to close. '"])
+    else if (missing) Quickshell.execDetached(["/usr/bin/xdg-open", setupPage])
     else run(["toggle"])
   }
 
